@@ -3,72 +3,75 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI MESSENGER</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#09090e;color:white;font-family:Arial}
-header{padding:18px;background:#12131b;border-bottom:1px solid #30313b}
+header{padding:17px;background:#14151e;border-bottom:1px solid #30313b}
 header h2{margin:0;color:#ff405c}
-header p{color:#999;font-size:11px}
-.layout{display:grid;grid-template-columns:220px 1fr;min-height:90vh}
+header p{color:#888;font-size:11px}
+.app{display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 75px)}
 aside{background:#11121a;padding:15px;border-right:1px solid #30313b}
-.agent{padding:13px;margin:8px 0;background:#1b1c27;border-radius:9px;font-size:13px}
-.status{color:#58d9a1;font-size:10px;float:right}
+.agent{background:#1b1c27;padding:12px;border-radius:9px;margin:8px 0;font-size:13px}
+.online{float:right;color:#59d9a0;font-size:10px}
 main{display:flex;flex-direction:column;min-width:0}
-.toolbar{padding:15px;border-bottom:1px solid #30313b;color:#aaa;font-size:12px}
-#chat{flex:1;padding:18px;overflow-y:auto;height:60vh}
-.message{padding:13px;margin:12px auto;max-width:800px;background:#191a24;border:1px solid #30313b;border-radius:12px}
-.message.user{background:#351a24;border-color:#793244}
-.name{font-weight:bold;color:#ff7188;font-size:12px;margin-bottom:7px}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.toolbar{padding:13px;border-bottom:1px solid #30313b;color:#aaa;font-size:12px}
+#chat{flex:1;overflow:auto;padding:15px}
+.message{max-width:850px;margin:12px auto;background:#191a24;border:1px solid #30313b;padding:13px;border-radius:11px}
+.user{background:#351a24;border-color:#743144}
+.name{font-size:12px;color:#ff7188;font-weight:bold;margin-bottom:7px}
+.body{white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
 .time{font-size:9px;color:#777;margin-top:8px}
-.composer{padding:15px;display:flex;gap:9px;border-top:1px solid #30313b}
-textarea{flex:1;min-width:0;background:#171821;border:1px solid #393b49;border-radius:10px;color:white;padding:12px}
-button{background:#ed3451;color:white;border:0;border-radius:9px;padding:12px 18px;font-weight:bold}
-button:disabled{opacity:.5}
-small{color:#888}
+.composer{padding:12px;display:flex;gap:8px;border-top:1px solid #30313b}
+textarea{flex:1;min-width:0;background:#171821;color:white;border:1px solid #393b49;border-radius:9px;padding:12px}
+button{background:#ed3451;color:white;border:0;padding:11px 15px;border-radius:9px;font-weight:bold}
+.tools{display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.tools button{background:#272832;font-size:11px}
 @media(max-width:650px){
-.layout{grid-template-columns:1fr}
+.app{grid-template-columns:1fr}
 aside{border:0;border-bottom:1px solid #30313b}
-.team{display:flex;overflow-x:auto;gap:7px}
+.team{display:flex;overflow:auto;gap:7px}
 .agent{white-space:nowrap}
-#chat{height:55vh}
+#chat{padding:10px}
 }
 </style>
 </head>
 <body>
 <header>
 <h2>✦ AI MESSENGER</h2>
-<p>MULTI AI GROUP CONVERSATION</p>
+<p>YOUR PERSONAL MULTI-AI WORKSPACE</p>
 </header>
 
-<div class="layout">
+<div class="app">
 <aside>
-<h4>AI MEMBERS</h4>
+<h4>AI TEAM</h4>
 <div class="team">
-<div class="agent">🤖 ChatGPT <span class="status">READY</span></div>
-<div class="agent">🟠 Claude <span class="status">READY</span></div>
-<div class="agent">💎 Gemini <span class="status">READY</span></div>
-<div class="agent">✨ Other AI <span class="status">OFFLINE</span></div>
+<div class="agent">🤖 ChatGPT <span class="online">READY</span></div>
+<div class="agent">🟠 Claude <span class="online">READY</span></div>
+<div class="agent">💎 Gemini <span class="online">READY</span></div>
+<div class="agent">✨ Tester AI <span class="online">READY</span></div>
 </div>
 <hr>
 <h4>WORKSPACE</h4>
-<div class="agent">💬 Shared Chat</div>
-<div class="agent">📁 Projects</div>
-<div class="agent">💻 Code</div>
+<div class="agent">💬 Group Chat</div>
+<div class="agent">📁 Project Tasks</div>
+<div class="agent">🧠 Team Memory</div>
 </aside>
 
 <main>
-<div class="toolbar">GROUP CHAT / ALL MEMBERS</div>
-<div id="chat">
-<div class="message">
-<div class="name">AI MESSENGER</div>
-<div class="body">Welcome! Start a conversation with your AI team.</div>
+<div class="toolbar">● GROUP CHAT · LOCAL MODE</div>
+
+<div id="chat"></div>
+
+<div class="tools">
+<button onclick="exportChat()">EXPORT CHAT</button>
+<button onclick="clearChat()">CLEAR CHAT</button>
 </div>
-</div>
+
 <div class="composer">
-<textarea id="input" rows="2" placeholder="Message the entire AI team..."></textarea>
+<textarea id="input" rows="2"
+placeholder="Message everyone..."></textarea>
 <button id="send">SEND ➤</button>
 </div>
 </main>
@@ -78,68 +81,129 @@ aside{border:0;border-bottom:1px solid #30313b}
 const chat=document.getElementById("chat");
 const input=document.getElementById("input");
 const send=document.getElementById("send");
+let history=[];
 
-function addMessage(name,text,type=""){
- const box=document.createElement("div");
- box.className="message "+type;
+try{
+history=JSON.parse(localStorage.getItem("aiMessengerHistory")||"[]");
+}catch(e){history=[];}
 
- const title=document.createElement("div");
- title.className="name";
- title.textContent=name;
-
- const body=document.createElement("div");
- body.className="body";
- body.textContent=text;
-
- const time=document.createElement("div");
- time.className="time";
- time.textContent=new Date().toLocaleTimeString();
-
- box.append(title,body,time);
- chat.appendChild(box);
- chat.scrollTop=chat.scrollHeight;
+function save(){
+localStorage.setItem("aiMessengerHistory",JSON.stringify(history));
 }
 
-function delay(ms){
- return new Promise(resolve=>setTimeout(resolve,ms));
+function addMessage(name,text,type=""){
+const item={
+name,text,type,
+time:new Date().toLocaleTimeString()
+};
+history.push(item);
+save();
+render();
+}
+
+function render(){
+chat.replaceChildren();
+history.forEach(item=>{
+const box=document.createElement("div");
+box.className="message "+(item.type==="user"?"user":"");
+
+const name=document.createElement("div");
+name.className="name";
+name.textContent=item.name;
+
+const body=document.createElement("div");
+body.className="body";
+body.textContent=item.text;
+
+const time=document.createElement("div");
+time.className="time";
+time.textContent=item.time;
+
+box.append(name,body,time);
+chat.appendChild(box);
+});
+chat.scrollTop=chat.scrollHeight;
+}
+
+function respond(agent,task){
+const t=task.toLowerCase();
+
+if(agent==="CHATGPT · COORDINATOR"){
+return "I received the task: "+task+
+"\n\nI will organize the requirements, divide the work into stages and coordinate the team.";
+}
+if(agent==="CLAUDE · DEVELOPER"){
+return "Developer review:\nI would divide this into manageable implementation steps and build each feature separately.\n\nTask: "+task;
+}
+if(agent==="GEMINI · RESEARCHER"){
+return "Research review:\nWe should compare possible technologies, usability and performance before implementation.\n\nTask: "+task;
+}
+if(agent==="TESTER AI"){
+return "Testing plan:\nI would check the main requirements, test the interface, look for errors and verify the result.";
+}
+return "Team review completed.";
 }
 
 async function sendMessage(){
- const text=input.value.trim();
- if(!text || send.disabled)return;
+const task=input.value.trim();
+if(!task||send.disabled)return;
 
- input.value="";
- send.disabled=true;
+input.value="";
+send.disabled=true;
 
- addMessage("YOU",text,"user");
+addMessage("YOU",task,"user");
 
- await delay(500);
- addMessage("CHATGPT · COORDINATOR",
- "I received the task. I would organize the requirements and coordinate the team.");
+const agents=[
+"CHATGPT · COORDINATOR",
+"CLAUDE · DEVELOPER",
+"GEMINI · RESEARCHER",
+"TESTER AI"
+];
 
- await delay(700);
- addMessage("CLAUDE · DEVELOPER",
- "I'll review the requirements and propose an implementation approach.");
+for(const agent of agents){
+await new Promise(resolve=>setTimeout(resolve,350));
+addMessage(agent,respond(agent,task));
+}
 
- await delay(700);
- addMessage("GEMINI · RESEARCHER",
- "I'll investigate useful technologies and suggest improvements.");
+addMessage("CHATGPT · TEAM SUMMARY",
+"All simulated agents have reviewed your message. Their contributions are visible in this shared conversation.\n\nNext: Choose a task to implement.");
 
- await delay(700);
- addMessage("CHATGPT · TEAM DISCUSSION",
- "The team can now review the shared discussion and prepare the next development stage.");
+send.disabled=false;
+}
 
- send.disabled=false;
+function clearChat(){
+if(!confirm("Clear all saved messages?"))return;
+history=[];
+save();
+render();
+}
+
+function exportChat(){
+const data=history.map(m=>
+"["+m.time+"] "+m.name+": "+m.text
+).join("\n\n");
+const blob=new Blob([data],{type:"text/plain"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="AI-MESSENGER-chat.txt";
+a.click();
+URL.revokeObjectURL(url);
 }
 
 send.addEventListener("click",sendMessage);
-
 input.addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
- }
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+sendMessage();
+}
 });
+
+render();
+if(!history.length){
+addMessage("AI MESSENGER",
+"Welcome! Your local group chat is ready. Send your first task to the AI team.");
+}
 </script>
 </body>
 </html>
