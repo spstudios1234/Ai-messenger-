@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI MESSENGER - Task Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:white;font-family:Arial;padding:16px}
+main{max-width:950px;margin:auto}
+header{font-size:25px;color:#ff3030;font-weight:bold;margin:12px 0 22px}
+.panel{background:#151515;border:1px solid #333;border-radius:13px;padding:16px;margin-bottom:15px}
+input,select{width:100%;padding:12px;background:#080808;color:white;border:1px solid #444;border-radius:8px;margin:7px 0}
+button{background:#d71920;color:white;border:0;border-radius:8px;padding:11px 15px;margin:5px;cursor:pointer;font-weight:bold}
+button:hover{background:#ff3030}
+.task{background:#242424;border-radius:9px;padding:13px;margin:10px 0;border-left:4px solid #e33}
+.task small{color:#aaa}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+a{color:#ff5555}
+.stat{display:inline-block;background:#222;padding:12px;border-radius:8px;margin:4px}
+</style>
+</head>
+<body>
+<main>
+<header>AI MESSENGER / TASK MANAGER</header>
+
+<div class="panel">
+<h3>Project</h3>
+<p id="project">No project selected</p>
+<a href="builder.html">PROJECT BUILDER</a> |
+<a href="team.html">TEAM ROOM</a>
+</div>
+
+<div class="panel">
+<h3>Create Task</h3>
+<input id="taskName" placeholder="Enter task name">
+<select id="owner">
+<option>ChatGPT</option>
+<option>Claude</option>
+<option>Gemini</option>
+<option>Tester AI</option>
+<option>Human Developer</option>
+</select>
+<select id="status">
+<option>Pending</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+<button onclick="addTask()">ADD TASK</button>
+</div>
+
+<div class="panel">
+<h3>Project Progress</h3>
+<div class="stat">Total: <span id="total">0</span></div>
+<div class="stat">Pending: <span id="pending">0</span></div>
+<div class="stat">Working: <span id="working">0</span></div>
+<div class="stat">Completed: <span id="completed">0</span></div>
+</div>
+
+<div class="panel">
+<h3>Development Tasks</h3>
+<div id="tasks"></div>
+<button onclick="exportTasks()">EXPORT TASKS</button>
+<button onclick="clearTasks()">CLEAR ALL TASKS</button>
+</div>
+
+<p style="color:#999;font-size:12px">
+AI MESSENGER • Stage 7 • Local task manager prototype
+</p>
+</main>
+
+<script>
+const KEY="ai_messenger_tasks_v1";
+let tasks=[];
+
+try{
+ tasks=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(!Array.isArray(tasks))tasks=[];
+}catch(e){tasks=[]}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(tasks));
+ render();
+}
+
+function addTask(){
+ const name=document.getElementById("taskName").value.trim();
+ if(!name){
+  alert("Enter a task name.");
+  return;
+ }
+
+ tasks.push({
+  id:Date.now()+Math.random(),
+  name:name,
+  owner:document.getElementById("owner").value,
+  status:document.getElementById("status").value
+ });
+
+ document.getElementById("taskName").value="";
+ save();
+}
+
+function changeStatus(id){
+ const task=tasks.find(t=>t.id===id);
+ if(!task)return;
+
+ if(task.status==="Pending")task.status="In Progress";
+ else if(task.status==="In Progress")task.status="Completed";
+ else task.status="Pending";
+
+ save();
+}
+
+function deleteTask(id){
+ tasks=tasks.filter(t=>t.id!==id);
+ save();
+}
+
+function render(){
+ const box=document.getElementById("tasks");
+ box.innerHTML="";
+
+ tasks.forEach(t=>{
+  const card=document.createElement("div");
+  card.className="task";
+
+  const title=document.createElement("strong");
+  title.textContent=t.name;
+
+  const info=document.createElement("p");
+  info.textContent="Assigned to: "+t.owner+" | Status: "+t.status;
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const change=document.createElement("button");
+  change.textContent="CHANGE STATUS";
+  change.onclick=()=>changeStatus(t.id);
+
+  const remove=document.createElement("button");
+  remove.textContent="DELETE";
+  remove.onclick=()=>deleteTask(t.id);
+
+  actions.append(change,remove);
+  card.append(title,info,actions);
+  box.appendChild(card);
+ });
+
+ const count=status=>tasks.filter(t=>t.status===status).length;
+ document.getElementById("total").textContent=tasks.length;
+ document.getElementById("pending").textContent=count("Pending");
+ document.getElementById("working").textContent=count("In Progress");
+ document.getElementById("completed").textContent=count("Completed");
+}
+
+function exportTasks(){
+ const data=JSON.stringify(tasks,null,2);
+ const blob=new Blob([data],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="ai-messenger-tasks.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function clearTasks(){
+ if(!confirm("Delete all tasks?"))return;
+ tasks=[];
+ save();
+}
+
+const project=localStorage.getItem("ai_messenger_project_v1");
+document.getElementById("project").textContent=project||"No project selected";
+
+render();
+</script>
+</body>
+  </html>
+  
