@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI MESSENGER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09090e;color:white;font-family:Arial}
+header{padding:18px;background:#12131b;border-bottom:1px solid #30313b}
+header h2{margin:0;color:#ff405c}
+header p{color:#999;font-size:11px}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:90vh}
+aside{background:#11121a;padding:15px;border-right:1px solid #30313b}
+.agent{padding:13px;margin:8px 0;background:#1b1c27;border-radius:9px;font-size:13px}
+.status{color:#58d9a1;font-size:10px;float:right}
+main{display:flex;flex-direction:column;min-width:0}
+.toolbar{padding:15px;border-bottom:1px solid #30313b;color:#aaa;font-size:12px}
+#chat{flex:1;padding:18px;overflow-y:auto;height:60vh}
+.message{padding:13px;margin:12px auto;max-width:800px;background:#191a24;border:1px solid #30313b;border-radius:12px}
+.message.user{background:#351a24;border-color:#793244}
+.name{font-weight:bold;color:#ff7188;font-size:12px;margin-bottom:7px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.time{font-size:9px;color:#777;margin-top:8px}
+.composer{padding:15px;display:flex;gap:9px;border-top:1px solid #30313b}
+textarea{flex:1;min-width:0;background:#171821;border:1px solid #393b49;border-radius:10px;color:white;padding:12px}
+button{background:#ed3451;color:white;border:0;border-radius:9px;padding:12px 18px;font-weight:bold}
+button:disabled{opacity:.5}
+small{color:#888}
+@media(max-width:650px){
+.layout{grid-template-columns:1fr}
+aside{border:0;border-bottom:1px solid #30313b}
+.team{display:flex;overflow-x:auto;gap:7px}
+.agent{white-space:nowrap}
+#chat{height:55vh}
+}
+</style>
+</head>
+<body>
+<header>
+<h2>✦ AI MESSENGER</h2>
+<p>MULTI AI GROUP CONVERSATION</p>
+</header>
+
+<div class="layout">
+<aside>
+<h4>AI MEMBERS</h4>
+<div class="team">
+<div class="agent">🤖 ChatGPT <span class="status">READY</span></div>
+<div class="agent">🟠 Claude <span class="status">READY</span></div>
+<div class="agent">💎 Gemini <span class="status">READY</span></div>
+<div class="agent">✨ Other AI <span class="status">OFFLINE</span></div>
+</div>
+<hr>
+<h4>WORKSPACE</h4>
+<div class="agent">💬 Shared Chat</div>
+<div class="agent">📁 Projects</div>
+<div class="agent">💻 Code</div>
+</aside>
+
+<main>
+<div class="toolbar">GROUP CHAT / ALL MEMBERS</div>
+<div id="chat">
+<div class="message">
+<div class="name">AI MESSENGER</div>
+<div class="body">Welcome! Start a conversation with your AI team.</div>
+</div>
+</div>
+<div class="composer">
+<textarea id="input" rows="2" placeholder="Message the entire AI team..."></textarea>
+<button id="send">SEND ➤</button>
+</div>
+</main>
+</div>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("input");
+const send=document.getElementById("send");
+
+function addMessage(name,text,type=""){
+ const box=document.createElement("div");
+ box.className="message "+type;
+
+ const title=document.createElement("div");
+ title.className="name";
+ title.textContent=name;
+
+ const body=document.createElement("div");
+ body.className="body";
+ body.textContent=text;
+
+ const time=document.createElement("div");
+ time.className="time";
+ time.textContent=new Date().toLocaleTimeString();
+
+ box.append(title,body,time);
+ chat.appendChild(box);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function delay(ms){
+ return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+async function sendMessage(){
+ const text=input.value.trim();
+ if(!text || send.disabled)return;
+
+ input.value="";
+ send.disabled=true;
+
+ addMessage("YOU",text,"user");
+
+ await delay(500);
+ addMessage("CHATGPT · COORDINATOR",
+ "I received the task. I would organize the requirements and coordinate the team.");
+
+ await delay(700);
+ addMessage("CLAUDE · DEVELOPER",
+ "I'll review the requirements and propose an implementation approach.");
+
+ await delay(700);
+ addMessage("GEMINI · RESEARCHER",
+ "I'll investigate useful technologies and suggest improvements.");
+
+ await delay(700);
+ addMessage("CHATGPT · TEAM DISCUSSION",
+ "The team can now review the shared discussion and prepare the next development stage.");
+
+ send.disabled=false;
+}
+
+send.addEventListener("click",sendMessage);
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+</script>
+</body>
+</html>
