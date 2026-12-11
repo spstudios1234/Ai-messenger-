@@ -8,39 +8,45 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#09090e;color:white;font-family:Arial}
-header{padding:17px;background:#14151e;border-bottom:1px solid #30313b}
+header{padding:16px;background:#14151e;border-bottom:1px solid #30313b}
 header h2{margin:0;color:#ff405c}
 header p{color:#888;font-size:11px}
-.app{display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 75px)}
-aside{background:#11121a;padding:15px;border-right:1px solid #30313b}
-.agent{background:#1b1c27;padding:12px;border-radius:9px;margin:8px 0;font-size:13px}
-.online{float:right;color:#59d9a0;font-size:10px}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 75px)}
+aside{background:#11121a;padding:14px;border-right:1px solid #30313b}
+.agent,.task{background:#1b1c27;padding:12px;border-radius:9px;margin:8px 0;font-size:12px}
+.online{float:right;color:#59d9a0}
 main{display:flex;flex-direction:column;min-width:0}
-.toolbar{padding:13px;border-bottom:1px solid #30313b;color:#aaa;font-size:12px}
-#chat{flex:1;overflow:auto;padding:15px}
+.tabs{display:flex;gap:8px;padding:12px;border-bottom:1px solid #30313b}
+.tabs button,.tools button{background:#262733;font-size:11px}
+.tabs button.active{background:#ed3451}
+.panel{display:none;flex:1;min-height:0}
+.panel.active{display:flex;flex-direction:column}
+#chat{height:55vh;overflow:auto;padding:15px}
 .message{max-width:850px;margin:12px auto;background:#191a24;border:1px solid #30313b;padding:13px;border-radius:11px}
-.user{background:#351a24;border-color:#743144}
+.message.user{background:#351a24;border-color:#743144}
 .name{font-size:12px;color:#ff7188;font-weight:bold;margin-bottom:7px}
 .body{white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
 .time{font-size:9px;color:#777;margin-top:8px}
 .composer{padding:12px;display:flex;gap:8px;border-top:1px solid #30313b}
 textarea{flex:1;min-width:0;background:#171821;color:white;border:1px solid #393b49;border-radius:9px;padding:12px}
-button{background:#ed3451;color:white;border:0;padding:11px 15px;border-radius:9px;font-weight:bold}
-.tools{display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap}
-.tools button{background:#272832;font-size:11px}
+button{background:#ed3451;color:white;border:0;padding:11px 15px;border-radius:9px;font-weight:bold;cursor:pointer}
+#tasks{padding:15px;overflow:auto}
+.task{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.task button{font-size:10px;padding:7px}
+.tools{display:flex;gap:8px;padding:10px 12px}
+small{color:#999}
 @media(max-width:650px){
 .app{grid-template-columns:1fr}
 aside{border:0;border-bottom:1px solid #30313b}
 .team{display:flex;overflow:auto;gap:7px}
 .agent{white-space:nowrap}
-#chat{padding:10px}
 }
 </style>
 </head>
 <body>
 <header>
 <h2>✦ AI MESSENGER</h2>
-<p>YOUR PERSONAL MULTI-AI WORKSPACE</p>
+<p>MULTI-AI TEAM PROJECT WORKSPACE</p>
 </header>
 
 <div class="app">
@@ -50,30 +56,37 @@ aside{border:0;border-bottom:1px solid #30313b}
 <div class="agent">🤖 ChatGPT <span class="online">READY</span></div>
 <div class="agent">🟠 Claude <span class="online">READY</span></div>
 <div class="agent">💎 Gemini <span class="online">READY</span></div>
-<div class="agent">✨ Tester AI <span class="online">READY</span></div>
+<div class="agent">🧪 Tester <span class="online">READY</span></div>
 </div>
 <hr>
 <h4>WORKSPACE</h4>
-<div class="agent">💬 Group Chat</div>
-<div class="agent">📁 Project Tasks</div>
-<div class="agent">🧠 Team Memory</div>
+<small>Project: AI MESSENGER</small>
 </aside>
 
 <main>
-<div class="toolbar">● GROUP CHAT · LOCAL MODE</div>
-
-<div id="chat"></div>
-
-<div class="tools">
-<button onclick="exportChat()">EXPORT CHAT</button>
-<button onclick="clearChat()">CLEAR CHAT</button>
+<div class="tabs">
+<button class="active" onclick="showTab('conversation',this)">GROUP CHAT</button>
+<button onclick="showTab('tasks',this)">TASK BOARD</button>
 </div>
 
+<section class="panel active" id="conversation">
+<div id="chat"></div>
+<div class="tools">
+<button onclick="exportData()">EXPORT CHAT</button>
+<button onclick="clearChat()">CLEAR</button>
+</div>
 <div class="composer">
-<textarea id="input" rows="2"
-placeholder="Message everyone..."></textarea>
+<textarea id="input" rows="2" placeholder="Give your AI team a project task..."></textarea>
 <button id="send">SEND ➤</button>
 </div>
+</section>
+
+<section class="panel" id="tasks">
+<h3>Project task board</h3>
+<p><small>Tasks created by the local simulated project coordinator.</small></p>
+<div id="taskList"></div>
+<button onclick="exportTasks()">EXPORT PROJECT PLAN</button>
+</section>
 </main>
 </div>
 
@@ -81,129 +94,151 @@ placeholder="Message everyone..."></textarea>
 const chat=document.getElementById("chat");
 const input=document.getElementById("input");
 const send=document.getElementById("send");
-let history=[];
 
-try{
-history=JSON.parse(localStorage.getItem("aiMessengerHistory")||"[]");
-}catch(e){history=[];}
+let history=JSON.parse(localStorage.getItem("messengerHistory")||"[]");
+let tasks=JSON.parse(localStorage.getItem("messengerTasks")||"[]");
 
-function save(){
-localStorage.setItem("aiMessengerHistory",JSON.stringify(history));
+function persist(){
+localStorage.setItem("messengerHistory",JSON.stringify(history));
+localStorage.setItem("messengerTasks",JSON.stringify(tasks));
 }
 
 function addMessage(name,text,type=""){
-const item={
-name,text,type,
-time:new Date().toLocaleTimeString()
-};
-history.push(item);
-save();
-render();
+history.push({name,text,type,time:new Date().toLocaleTimeString()});
+persist();
+renderChat();
 }
 
-function render(){
+function renderChat(){
 chat.replaceChildren();
-history.forEach(item=>{
+history.forEach(m=>{
 const box=document.createElement("div");
-box.className="message "+(item.type==="user"?"user":"");
-
+box.className="message "+(m.type==="user"?"user":"");
 const name=document.createElement("div");
 name.className="name";
-name.textContent=item.name;
-
+name.textContent=m.name;
 const body=document.createElement("div");
 body.className="body";
-body.textContent=item.text;
-
+body.textContent=m.text;
 const time=document.createElement("div");
 time.className="time";
-time.textContent=item.time;
-
+time.textContent=m.time;
 box.append(name,body,time);
-chat.appendChild(box);
+chat.append(box);
 });
 chat.scrollTop=chat.scrollHeight;
 }
 
-function respond(agent,task){
-const t=task.toLowerCase();
+function makePlan(task){
+const steps=[
+"Understand requirements: "+task,
+"Research technology and design options",
+"Prepare implementation architecture",
+"Develop the first working version",
+"Test functionality and fix errors",
+"Prepare final project delivery"
+];
+steps.forEach((description,i)=>{
+tasks.push({
+id:Date.now()+"-"+i,
+description,
+owner:["ChatGPT","Gemini","ChatGPT","Claude","Tester AI","ChatGPT"][i],
+done:false
+});
+});
+persist();
+renderTasks();
+}
 
-if(agent==="CHATGPT · COORDINATOR"){
-return "I received the task: "+task+
-"\n\nI will organize the requirements, divide the work into stages and coordinate the team.";
-}
-if(agent==="CLAUDE · DEVELOPER"){
-return "Developer review:\nI would divide this into manageable implementation steps and build each feature separately.\n\nTask: "+task;
-}
-if(agent==="GEMINI · RESEARCHER"){
-return "Research review:\nWe should compare possible technologies, usability and performance before implementation.\n\nTask: "+task;
-}
-if(agent==="TESTER AI"){
-return "Testing plan:\nI would check the main requirements, test the interface, look for errors and verify the result.";
-}
-return "Team review completed.";
+function renderTasks(){
+const list=document.getElementById("taskList");
+list.replaceChildren();
+tasks.forEach(t=>{
+const row=document.createElement("div");
+row.className="task";
+const label=document.createElement("span");
+label.textContent=(t.done?"✅ ":"◯ ")+t.description+" — "+t.owner;
+const button=document.createElement("button");
+button.textContent=t.done?"REOPEN":"DONE";
+button.onclick=()=>{
+t.done=!t.done;
+persist();
+renderTasks();
+};
+row.append(label,button);
+list.append(row);
+});
 }
 
 async function sendMessage(){
-const task=input.value.trim();
-if(!task||send.disabled)return;
-
+const text=input.value.trim();
+if(!text||send.disabled)return;
 input.value="";
 send.disabled=true;
-
-addMessage("YOU",task,"user");
-
-const agents=[
-"CHATGPT · COORDINATOR",
-"CLAUDE · DEVELOPER",
-"GEMINI · RESEARCHER",
-"TESTER AI"
-];
-
-for(const agent of agents){
-await new Promise(resolve=>setTimeout(resolve,350));
-addMessage(agent,respond(agent,task));
-}
-
-addMessage("CHATGPT · TEAM SUMMARY",
-"All simulated agents have reviewed your message. Their contributions are visible in this shared conversation.\n\nNext: Choose a task to implement.");
-
+addMessage("YOU",text,"user");
+await delay(400);
+addMessage("CHATGPT · COORDINATOR",
+"I received your task. I'll divide it into six development stages and assign responsibilities.");
+makePlan(text);
+await delay(500);
+addMessage("CLAUDE · DEVELOPER",
+"I'll take responsibility for implementation and building the working version.");
+await delay(500);
+addMessage("GEMINI · RESEARCHER",
+"I'll research architecture, suitable tools and possible improvements.");
+await delay(500);
+addMessage("TESTER AI",
+"I'll prepare checks for functionality and review the finished work.");
+await delay(500);
+addMessage("CHATGPT · SUMMARY",
+"The simulated team has prepared a six-step project plan. Open TASK BOARD to track it.");
 send.disabled=false;
 }
 
-function clearChat(){
-if(!confirm("Clear all saved messages?"))return;
-history=[];
-save();
-render();
+function delay(ms){
+return new Promise(resolve=>setTimeout(resolve,ms));
 }
 
-function exportChat(){
-const data=history.map(m=>
-"["+m.time+"] "+m.name+": "+m.text
-).join("\n\n");
-const blob=new Blob([data],{type:"text/plain"});
+function showTab(id,button){
+document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+button.classList.add("active");
+}
+
+function download(name,text){
+const blob=new Blob([text],{type:"text/plain"});
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
-a.href=url;
-a.download="AI-MESSENGER-chat.txt";
-a.click();
+a.href=url;a.download=name;a.click();
 URL.revokeObjectURL(url);
 }
 
-send.addEventListener("click",sendMessage);
+function exportData(){
+download("AI-MESSENGER-chat.txt",history.map(m=>m.name+": "+m.text).join("\n\n"));
+}
+
+function exportTasks(){
+download("AI-MESSENGER-project-plan.txt",tasks.map(t=>(t.done?"DONE":"PENDING")+" | "+t.owner+" | "+t.description).join("\n"));
+}
+
+function clearChat(){
+if(!confirm("Clear conversation?"))return;
+history=[];
+persist();
+renderChat();
+}
+
+send.onclick=sendMessage;
 input.addEventListener("keydown",e=>{
 if(e.key==="Enter"&&!e.shiftKey){
-e.preventDefault();
-sendMessage();
+e.preventDefault();sendMessage();
 }
 });
 
-render();
-if(!history.length){
-addMessage("AI MESSENGER",
-"Welcome! Your local group chat is ready. Send your first task to the AI team.");
-}
+renderChat();
+renderTasks();
+if(!history.length)addMessage("AI MESSENGER","Welcome! Give your AI team a project task to get started.");
 </script>
 </body>
 </html>
