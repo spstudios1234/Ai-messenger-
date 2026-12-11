@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI MESSENGER - Project Builder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:white;font-family:Arial,sans-serif;padding:20px}
+header{color:#ff3030;font-size:25px;font-weight:bold;margin-bottom:20px}
+main{max-width:850px;margin:auto}
+.panel{background:#151515;border:1px solid #333;border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:19px}
+textarea,select{width:100%;background:#080808;color:white;border:1px solid #444;border-radius:9px;padding:13px;margin:8px 0;font-size:15px}
+button{background:#d71920;color:white;border:0;padding:13px 17px;border-radius:9px;font-weight:bold;margin:5px;cursor:pointer}
+button:hover{background:#ff3030}
+pre{background:#050505;border:1px solid #333;padding:14px;border-radius:8px;white-space:pre-wrap;overflow:auto;max-height:300px;font-size:12px}
+.small{color:#aaa;font-size:13px}
+#result{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>AI MESSENGER / PROJECT BUILDER</header>
+
+<div class="panel">
+<h2>Build a new project</h2>
+<p class="small">Describe the starter project you want to create.</p>
+
+<textarea id="prompt" rows="4" placeholder="Example: Create a gaming website called SP Studios"></textarea>
+
+<select id="type">
+<option value="website">Website</option>
+<option value="portfolio">Portfolio</option>
+<option value="quiz">Quiz application</option>
+</select>
+
+<button onclick="generate()">GENERATE PROJECT</button>
+</div>
+
+<div class="panel" id="result">
+<h2 id="projectName">Your project</h2>
+<p class="small">Your generated starter files:</p>
+<button onclick="showFile('html')">HTML</button>
+<button onclick="showFile('css')">CSS</button>
+<button onclick="showFile('js')">JavaScript</button>
+<button onclick="downloadAll()">DOWNLOAD ALL FILES</button>
+<pre id="code"></pre>
+<button onclick="preview()">PREVIEW PROJECT</button>
+</div>
+
+<div class="panel">
+<h2>Preview</h2>
+<iframe id="previewFrame" title="Project preview"
+style="width:100%;height:400px;background:white;border:0;border-radius:8px"></iframe>
+</div>
+
+<p class="small">AI MESSENGER • Local project generator • Stage 5</p>
+</main>
+
+<script>
+let files={html:"",css:"",js:""};
+let active="html";
+
+function safe(s){
+ return s.replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function generate(){
+ const prompt=document.getElementById("prompt").value.trim();
+ const type=document.getElementById("type").value;
+ if(!prompt){alert("Enter your project description first.");return;}
+
+ const name=prompt.split(/\s+/).slice(0,6).join(" ");
+ const title=safe(name);
+
+ files.css=`
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#101010;color:white}
+header{padding:25px;background:#1b1b1b;text-align:center}
+main{max-width:850px;margin:40px auto;padding:20px;text-align:center}
+h1{color:#ff3030}
+button{background:#e3222b;color:white;border:0;padding:12px 20px;border-radius:8px}
+.card{background:#202020;padding:25px;border-radius:12px;margin:15px 0}
+`;
+
+ if(type==="quiz"){
+ files.html=`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>${title}</h1></header><main>
+<div class="card"><h2 id="question">What is 2 + 2?</h2>
+<button onclick="answer(4)">4</button>
+<button onclick="answer(5)">5</button>
+<p id="result"></p></div></main><script src="script.js"><\/script></body></html>`;
+ files.js=`function answer(value){
+ document.getElementById("result").textContent =
+ value===4 ? "Correct!" : "Try again!";
+}`;
+ }else if(type==="portfolio"){
+ files.html=`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>${title}</h1><p>My Personal Portfolio</p></header>
+<main><div class="card"><h2>About Me</h2><p>Welcome to my portfolio.</p></div>
+<div class="card"><h2>My Projects</h2><p>Projects will appear here.</p></div>
+<div class="card"><h2>Contact</h2><p>Add your contact details here.</p></div>
+</main></body></html>`;
+ files.js=`console.log("Portfolio loaded");`;
+ }else{
+ files.html=`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>${title}</h1><p>Welcome to our website</p></header>
+<main><div class="card"><h2>About this project</h2>
+<p>Edit this starter website and make it your own.</p>
+<button onclick="showMessage()">Explore</button>
+<p id="message"></p></div></main>
+<script src="script.js"><\/script></body></html>`;
+ files.js=`function showMessage(){
+ document.getElementById("message").textContent="Welcome!";
+}`;
+ }
+
+ document.getElementById("projectName").textContent=name;
+ document.getElementById("result").style.display="block";
+ showFile("html");
+ preview();
+}
+
+function showFile(file){
+ active=file;
+ document.getElementById("code").textContent=files[file];
+}
+
+function download(name,content){
+ const blob=new Blob([content],{type:"text/plain"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+function downloadAll(){
+ if(!files.html){alert("Generate a project first.");return;}
+ download("index.html",files.html);
+ setTimeout(()=>download("style.css",files.css),300);
+ setTimeout(()=>download("script.js",files.js),600);
+}
+
+function preview(){
+ if(!files.html)return;
+ const combined=files.html
+ .replace('<link rel="stylesheet" href="style.css">',
+ '<style>'+files.css+'</style>')
+ .replace('<script src="script.js"><\/script>',
+ '<script>'+files.js+'<\/script>');
+ document.getElementById("previewFrame").srcdoc=combined;
+}
+</script>
+</body>
+</html>
